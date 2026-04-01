@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Симулятор кінематики прямолінійного руху — Лаб. робота №1.1 УжНУ" />
+  <title>СКПРТ — Симулятор кінематики</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-wrapper">
+
+    <!-- ШАПКА -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="header-title">
+          <h1>Симулятор кінематики прямолінійного руху</h1>
+        </div>
+        <div class="header-badge">
+          <span class="badge-dot"></span>
+          <span id="status-label">Очікування</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ОСНОВНИЙ ВМІСТ -->
+    <div class="main-layout">
+
+      <!-- ЛІВА ПАНЕЛЬ -->
+      <aside class="sidebar">
+
+        <!-- ПАРАМЕТРИ -->
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-icon">⬡</span>
+            <h2>Параметри руху</h2>
+          </div>
+
+          <div class="fields-grid">
+            <div class="field">
+              <label for="x0">x₀ <span class="unit">м</span></label>
+              <input type="number" id="x0" value="0" step="1" />
+              <span class="err" id="err-x0"></span>
+            </div>
+            <div class="field">
+              <label for="y0">y₀ <span class="unit">м</span></label>
+              <input type="number" id="y0" value="0" step="1" />
+              <span class="err" id="err-y0"></span>
+            </div>
+            <div class="field">
+              <label for="alpha">α <span class="unit">°</span></label>
+              <input type="number" id="alpha" value="45" step="1" min="0" max="360" />
+              <span class="err" id="err-alpha"></span>
+            </div>
+            <div class="field">
+              <label for="v0">v₀ <span class="unit">м/с</span></label>
+              <input type="number" id="v0" value="30" step="1" />
+              <span class="err" id="err-v0"></span>
+            </div>
+            <div class="field field-wide">
+              <label for="a">a <span class="unit">м/с²</span></label>
+              <input type="number" id="a" value="-9.81" step="0.01" />
+              <span class="err" id="err-a"></span>
+            </div>
+          </div>
+
+          <!-- Колір + анімація -->
+          <div class="color-row">
+            <div class="field">
+              <label for="color">Колір траєкторії</label>
+              <div class="color-pick-wrap">
+                <input type="color" id="color" value="#ff6b35" />
+                <span class="color-preview" id="color-preview"></span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="anim-speed">Швидкість анімації</label>
+              <select id="anim-speed">
+                <option value="2000">Повільно</option>
+                <option value="1200" selected>Нормально</option>
+                <option value="600">Швидко</option>
+                <option value="0">Без анімації</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Перемикач режиму -->
+          <div class="mode-row">
+            <span class="mode-label">Режим:</span>
+            <div class="mode-tabs">
+              <button class="mtab active" id="tab-canvas" onclick="setMode('canvas')">Canvas</button>
+              <button class="mtab" id="tab-d3" onclick="setMode('d3')">D3.js</button>
+            </div>
+          </div>
+
+          <!-- Дії -->
+          <div class="actions">
+            <button class="btn-build" id="btn-build" onclick="handleBuild()">
+              <span class="btn-ico">▶</span> Побудувати
+            </button>
+            <button class="btn-clear" onclick="handleClear()">
+              <span class="btn-ico">✕</span> Очистити
+            </button>
+          </div>
+        </div>
+
+        <!-- ЧИСЛОВІ РЕЗУЛЬТАТИ -->
+        <div class="panel results-panel" id="results-panel">
+          <div class="panel-head">
+            <span class="panel-icon">◈</span>
+            <h2>Результати</h2>
+          </div>
+          <div class="results-grid">
+            <div class="res-card">
+              <span class="res-label">Шлях S</span>
+              <span class="res-val" id="res-S">—</span>
+              <span class="res-unit">м</span>
+            </div>
+            <div class="res-card">
+              <span class="res-label">x(tmax)</span>
+              <span class="res-val" id="res-x">—</span>
+              <span class="res-unit">м</span>
+            </div>
+            <div class="res-card">
+              <span class="res-label">ymax</span>
+              <span class="res-val" id="res-ymax">—</span>
+              <span class="res-unit">м</span>
+            </div>
+            <div class="res-card">
+              <span class="res-label">v(tmax)</span>
+              <span class="res-val" id="res-v">—</span>
+              <span class="res-unit">м/с</span>
+            </div>
+            <div class="res-card res-card-wide">
+              <span class="res-label">tmax</span>
+              <span class="res-val" id="res-t">—</span>
+              <span class="res-unit">с</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ЗОНА ВІДОБРАЖЕННЯ -->
+      <section class="display-zone">
+        <div class="canvas-wrap" id="canvas-container">
+          <canvas id="mainCanvas"></canvas>
+          <!-- Підказка при першому відкритті -->
+          <div class="canvas-placeholder" id="canvas-placeholder">
+            <div class="placeholder-icon">⚽</div>
+            <p>Задайте параметри і натисніть «Побудувати»</p>
+            <p class="placeholder-sub">Побачите траєкторію польоту м'яча з анімацією</p>
+          </div>
+        </div>
+        <div class="d3-wrap" id="d3-container" style="display:none;"></div>
+      </section>
+
+    </div>
+
+    <!-- ФУТЕР -->
+    <footer class="site-footer">
+      <span>Кононюк Анастасія Юріївна · ІПЗ ІІ курс · УжНУ 2026</span>
+      <span>JavaScript ES2020 · Canvas API · D3.js v7</span>
+    </footer>
+
+  </div>
+
+  <!-- D3.js v7 -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <!-- Модулі -->
+  <script src="kinematics.js"></script>
+  <script src="validation.js"></script>
+  <script src="canvas-render.js"></script>
+  <script src="d3-render.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
